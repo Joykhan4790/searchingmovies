@@ -1,0 +1,70 @@
+from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
+from telegram.ext import ApplicationBuilder, CommandHandler, CallbackQueryHandler, MessageHandler, filters, ContextTypes
+
+BOT_TOKEN = "8726968512:AAFPlOSNqaCzOg3L4fUdDJg_KsukAeICyKU"
+
+CHANNEL_1 = "@LinkLover44"
+CHANNEL_2 = "@dhhggvj"
+
+ADMIN_ID = 7109656813
+
+# ---------- START ----------
+async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    keyboard = [
+        [InlineKeyboardButton("📢 Join Channel 1", url=f"https://t.me/{CHANNEL_1.replace('@','')}")],
+        [InlineKeyboardButton("📢 Join Channel 2", url=f"https://t.me/{CHANNEL_2.replace('@','')}")],
+        [InlineKeyboardButton("✅ I Joined", callback_data="check_join")]
+    ]
+
+    reply_markup = InlineKeyboardMarkup(keyboard)
+
+    await update.message.reply_text(
+        "Movie bot use korte hole age 2 ta channel join koro 👇",
+        reply_markup=reply_markup
+    )
+
+# ---------- CHECK JOIN ----------
+async def check_join(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    query = update.callback_query
+    user_id = query.from_user.id
+
+    await query.answer()
+
+    try:
+        member1 = await context.bot.get_chat_member(CHANNEL_1, user_id)
+        member2 = await context.bot.get_chat_member(CHANNEL_2, user_id)
+
+        if member1.status in ["member", "administrator", "creator"] and member2.status in ["member", "administrator", "creator"]:
+            await query.message.reply_text("✅ Verified! Now send movie name 🎬")
+        else:
+            await query.message.reply_text("❌ Age duita channel join koro!")
+
+    except Exception as e:
+        await query.message.reply_text("Error checking membership!")
+
+# ---------- MOVIE REQUEST ----------
+async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    user = update.message.from_user
+    text = update.message.text
+
+    msg = f"""
+🎬 Movie Request
+Movie: {text}
+
+👤 User:
+Name: {user.first_name}
+Username: @{user.username}
+ID: {user.id}
+"""
+
+    await context.bot.send_message(chat_id=ADMIN_ID, text=msg)
+    await update.message.reply_text("Request sent 👍")
+
+# ---------- MAIN ----------
+app = ApplicationBuilder().token(BOT_TOKEN).build()
+
+app.add_handler(CommandHandler("start", start))
+app.add_handler(CallbackQueryHandler(check_join, pattern="check_join"))
+app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
+
+app.run_polling()
